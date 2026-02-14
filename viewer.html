@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Tajweed Offline Viewer</title>
+    <style>
+        @font-face {
+            font-family: 'Font1';
+            src: url('./font1.ttf');
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            height: 100vh;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #drop-zone {
+            width: 100%;
+            /* Changed from 80% */
+            /* max-width: 800px; */
+            /* Removed to allow full width */
+            border: 3px dashed #ccc;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            background: white;
+            color: #666;
+            margin-bottom: 20px;
+            transition: 0.2s;
+            cursor: pointer;
+        }
+
+        #drop-zone.hover {
+            border-color: #007bff;
+            background: #eef;
+            color: #007bff;
+        }
+
+        #content {
+            width: 100%;
+            /* Changed from 80% */
+            /* max-width: 800px; */
+            /* Removed to allow full width */
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: none;
+            /* Hidden until file loaded */
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #333;
+        }
+
+        /* Tajweed Styles (Same as Editor/App) */
+        .quran-text {
+            font-family: 'Font1';
+            font-size: 32px;
+            line-height: 2.2;
+            text-align: justify;
+        }
+
+        .madd_lazim {
+            color: #ae035f;
+        }
+
+        .madd_mushba {
+            color: #df0479;
+        }
+
+        .madd_jaiz {
+            color: #eb7e08;
+        }
+
+        .madd_tabee {
+            color: #e8ac03;
+        }
+
+        .ghunnah {
+            color: #059340;
+        }
+
+        .idgham_grey {
+            color: #a8a8a6;
+        }
+
+        .qalqala {
+            color: #00a0e3;
+        }
+
+        .tafkhim {
+            color: #006b9a;
+        }
+
+        /* JSON Debug View */
+        pre {
+            direction: ltr;
+            text-align: left;
+            background: #282c34;
+            color: #abb2bf;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            max-height: 200px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <h2>📂 Drag & Drop JSON Here</h2>
+        <p>Or click to select file</p>
+        <input type="file" id="file-input" style="display: none;" accept=".json" onchange="handleFileSelect(event)">
+    </div>
+
+    <div id="content">
+        <h2 id="view-title">File content</h2>
+        <div id="quran-display" class="quran-text"></div>
+        <hr>
+        <h3>🔍 Raw Data (JSON)</h3>
+        <pre id="json-debug">...</pre>
+        <button onclick="location.reload()" style="margin-top: 20px;">🔄 Load Another File</button>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+
+        // Drag & Drop Events
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.add('hover'), false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.remove('hover'), false);
+        });
+
+        dropZone.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }
+
+        function handleFileSelect(e) {
+            const files = e.target.files;
+            handleFiles(files);
+        }
+
+        function handleFiles(files) {
+            const file = files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        renderView(data, file.name);
+                    } catch (err) {
+                        alert("❌ Invalid JSON file!");
+                    }
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        function renderView(data, filename) {
+            document.getElementById('drop-zone').style.display = 'none';
+            document.getElementById('content').style.display = 'block';
+
+            document.getElementById('view-title').textContent = (data.metadata ? data.metadata.title : filename);
+            document.getElementById('json-debug').textContent = JSON.stringify(data, null, 2);
+
+            // Handle both structure types just in case
+            const content = data.content || data;
+            renderQuran(content);
+        }
+
+        function renderQuran(content) {
+            const { text, rules } = content;
+            if (!text || !rules) {
+                document.getElementById('quran-display').innerHTML = '<p style="color:red">⚠️ Unrecognized Format</p>';
+                return;
+            }
+
+            // Reconstruct HTML from Text + Rules
+            const chars = text.split('');
+            const charColors = new Array(chars.length).fill(null);
+
+            // Apply rules to coloring array
+            rules.forEach(rule => {
+                for (let i = rule.start; i <= rule.end; i++) {
+                    if (i < charColors.length) {
+                        charColors[i] = rule.class;
+                    }
+                }
+            });
+
+            // Build HTML
+            let html = '';
+            let currentClass = null;
+            let buffer = '';
+
+            chars.forEach((char, i) => {
+                const color = charColors[i];
+                if (color === currentClass) {
+                    buffer += char;
+                } else {
+                    if (buffer) {
+                        if (currentClass) html += `<span class="${currentClass}">${buffer}</span>`;
+                        else html += buffer;
+                    }
+                    currentClass = color;
+                    buffer = char;
+                }
+            });
+            if (buffer) {
+                if (currentClass) html += `<span class="${currentClass}">${buffer}</span>`;
+                else html += buffer;
+            }
+
+            document.getElementById('quran-display').innerHTML = html;
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Tajweed Font Matrix</title>
+    <style>
+        @font-face {
+            font-family: 'DigitalKhattMadina';
+            src: url('./digitalkhatt-madina-quranic.otf');
+        }
+
+        body {
+            font-family: 'DigitalKhattMadina', sans-serif;
+            background: #fdf6e3;
+            padding: 20px;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            background: white;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+            font-size: 32px;
+        }
+
+        th {
+            background: #eee;
+            font-size: 18px;
+        }
+
+        .char-name {
+            font-size: 14px;
+            color: #666;
+            font-family: sans-serif;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Tajweed Font Matrix</h1>
+    <p>Font: DigitalKhatt Madina</p>
+    <table id="matrix">
+        <thead>
+            <tr>
+                <th>Char</th>
+                <th>Base</th>
+                <th>Fatha</th>
+                <th>Kasra</th>
+                <th>Damma</th>
+                <th>Fathatan</th>
+                <th>Kasratan</th>
+                <th>Dammatan</th>
+                <th>Sukun</th>
+                <th>Shadda</th>
+                <th>Shadda+Fatha</th>
+                <th>Shadda+Kasra</th>
+                <th>Shadda+Damma</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <script>
+        const letters = [
+            { char: 'ٱ', name: 'Alef Wasl' },
+            { char: 'ا', name: 'Alef' },
+            { char: 'ب', name: 'Ba' },
+            { char: 'ت', name: 'Ta' },
+            { char: 'ث', name: 'Tha' },
+            { char: 'ج', name: 'Jim' },
+            { char: 'ح', name: 'Ha' },
+            { char: 'خ', name: 'Kha' },
+            { char: 'د', name: 'Dal' },
+            { char: 'ذ', name: 'Thal' },
+            { char: 'r', name: 'Ra' }, // Typo fix: 'ر'
+            { char: 'ر', name: 'Ra' },
+            { char: 'ز', name: 'Zay' },
+            { char: 'س', name: 'Sin' },
+            { char: 'ش', name: 'Shin' },
+            { char: 'ص', name: 'Sad' },
+            { char: 'ض', name: 'Dad' },
+            { char: 'ط', name: 'Ta' },
+            { char: 'ظ', name: 'Za' },
+            { char: 'ع', name: 'Ayn' },
+            { char: 'غ', name: 'Ghayn' },
+            { char: 'ف', name: 'Fa' },
+            { char: 'ق', name: 'Qaf' },
+            { char: 'ك', name: 'Kaf' },
+            { char: 'ل', name: 'Lam' },
+            { char: 'm', name: 'Mim' },// Typo fix: 'م'
+            { char: 'م', name: 'Mim' },
+            { char: 'ن', name: 'Nun' },
+            { char: 'ه', name: 'Ha' },
+            { char: 'و', name: 'Waw' },
+            { char: 'ي', name: 'Ya' },
+            { char: 'ى', name: 'Alif Maqsura' },
+            { char: 'ء', name: 'Hamza' },
+            { char: 'ئ', name: 'Ya Hamza' },
+            { char: 'ؤ', name: 'Waw Hamza' },
+            { char: 'أ', name: 'Alef Hamza Above' },
+            { char: 'إ', name: 'Alef Hamza Below' },
+            { char: 'آ', name: 'Alef Madda' },
+            { char: 'ة', name: 'Ta Marbuta' }
+        ];
+
+        // Remove duplicates and fix typos from manual list
+        const cleanLetters = letters.filter(l => l.char.length === 1 && /[\u0600-\u06FF]/.test(l.char));
+
+        const harakat = {
+            base: '',
+            fatha: '\u064E',
+            kasra: '\u0650',
+            damma: '\u064F',
+            fathatan: '\u064B',
+            kasratan: '\u064D',
+            dammatan: '\u064C',
+            sukun: '\u0652',
+            shadda: '\u0651',
+            shadda_fatha: '\u0651\u064E',
+            shadda_kasra: '\u0651\u0650',
+            shadda_damma: '\u0651\u064F'
+        };
+
+        const tbody = document.querySelector('#matrix tbody');
+
+        cleanLetters.forEach(l => {
+            const tr = document.createElement('tr');
+
+            // Name
+            const tdName = document.createElement('td');
+            tdName.innerHTML = `<span class="char-name">${l.name}</span> <br> ${l.char}`;
+            tr.appendChild(tdName);
+
+            // Columns
+            Object.values(harakat).forEach(h => {
+                const td = document.createElement('td');
+                td.textContent = l.char + h;
+                tr.appendChild(td);
+            });
+
+            tbody.appendChild(tr);
+        });
+    </script>
+</body>
+
+</html>

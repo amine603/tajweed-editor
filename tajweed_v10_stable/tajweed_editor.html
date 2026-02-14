@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Static Tajweed Editor (V28 - Color Extraction Fixed)</title>
+
+    <style>
+        /* Primary Font Integration */
+        @font-face {
+            font-family: 'DigitalKhattMadina';
+            src: url('./digitalkhatt-madina-quranic.otf');
+        }
+
+        body {
+            /* Visual Comfort Font */
+            font-family: 'DigitalKhattMadina';
+            background: #fdf6e3;
+            padding: 20px;
+            direction: rtl;
+            text-align: right;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        #controls {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        #debug-status {
+            width: 100%;
+            background: #eee;
+            color: #333;
+            padding: 5px;
+            margin-bottom: 10px;
+            font-size: 14px;
+            border: 1px solid #ccc;
+        }
+
+        select,
+        button {
+            padding: 8px 12px;
+            font-size: 16px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            cursor: pointer;
+        }
+
+        button.primary {
+            background: #007bff;
+            color: white;
+            border: none;
+        }
+
+        #quran-display {
+            font-size: 32px;
+            line-height: 2.2;
+            white-space: normal;
+            /* Keep this fix for layout flow */
+            text-align: justify;
+            border: 1px solid #eee;
+            padding: 20px;
+            min-height: 400px;
+        }
+
+        .word {
+            cursor: pointer;
+            padding: 2px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .word:hover {
+            background: #eee;
+        }
+
+        /* Modal Styles */
+        #editor-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+        }
+
+        .modal-word-view {
+            font-size: 48px;
+            margin: 20px 0;
+            border: 1px solid #eee;
+            padding: 20px;
+            background: #fafafa;
+            border-radius: 4px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-family: 'DigitalKhattMadina';
+        }
+
+        .modal-char {
+            cursor: pointer;
+            /* Separation for editing: Break cursiveness */
+            display: inline-block;
+            min-width: 20px;
+            /* Ensure narrow diacritics are clickable */
+            text-align: center;
+            padding: 2px 4px;
+            margin: 0 1px;
+            border-bottom: 2px solid transparent;
+            /* Visual anchor */
+            background: white;
+            /* clearer contrast */
+            border-radius: 4px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .modal-char:hover {
+            background: #eee;
+            border-color: #ccc;
+            transform: scale(1.1);
+        }
+
+        /* Palette */
+        .color-palette {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 15px;
+            padding: 10px;
+            background: #eee;
+            border-radius: 4px;
+        }
+
+        .color-circle {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            display: flex;
+            /* For Clear icon */
+            align-items: center;
+            justify-content: center;
+        }
+
+        .color-circle:hover {
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <div id="debug-status">Initializing...</div>
+        <div id="controls">
+            <select id="hizb-select" onchange="loadHizbThumns()"></select>
+            <select id="thumn-select" onchange="loadThumnHTML()"></select>
+            <button class="primary" onclick="saveWork()">💾 Save Work</button>
+            <button style="background: #6f42c1; color: white; border: none;" onclick="exportAndroid()">📱 Export
+                Android</button>
+            <button style="background:#28a745; color:white; border:none;" onclick="verifyAndroidJSON()">🔍 Verify
+                Data</button>
+            <button onclick="toggleCenter()" title="Center Text">📏 Center</button>
+            <button onclick="toggleNormal()" title="Normal (Left/Justify)">⬅️ Normal</button>
+            <button onmousedown="event.preventDefault()" onclick="toggleBold()" title="Bold (Ghlid)"
+                style="font-weight: bold; margin-right: 5px;">B</button>
+            <button onclick="location.reload()">🔄 Refresh</button>
+
+            <span style="border-left: 1px solid #ccc; margin: 0 5px;"></span>
+            <select id="surah-select" style="width: 120px;">
+                <option value="">Select Surah</option>
+            </select>
+            <button onclick="prependSurahName()" title="Insert Before Selection">➕ Put</button>
+        </div>
+
+        <div id="quran-display" contenteditable="true" spellcheck="false" style="outline: none;"></div>
+    </div>
+
+    <!-- (Rest of File until script) -->
+
+
+    <div id="editor-modal">
+        <div class="modal-content">
+            <h3>Edit Word Colors <small>(Popup)</small></h3>
+            <div id="paint-status" style="margin-bottom:10px; color:#666;">Select a color, then click a character to
+                paint.</div>
+
+            <div class="modal-word-view" id="modal-word-view"></div>
+
+            <div class="color-palette">
+                <!-- Red Dark (#ae035f) -->
+                <div class="color-circle" style="background:#ae035f" onclick="setPaintColor('c-red-dark')"
+                    title="Madd Lazim"></div>
+                <!-- Red Light (#df0479) -->
+                <div class="color-circle" style="background:#df0479" onclick="setPaintColor('c-red-light')"
+                    title="Madd Mushba"></div>
+                <!-- Orange (#eb7e08) -->
+                <div class="color-circle" style="background:#eb7e08" onclick="setPaintColor('c-orange')"
+                    title="Madd Jaiz"></div>
+                <!-- Yellow (#e8ac03) -->
+                <div class="color-circle" style="background:#e8ac03" onclick="setPaintColor('c-yellow')"
+                    title="Madd Tabee"></div>
+                <!-- Green (#059340) -->
+                <div class="color-circle" style="background:#059340" onclick="setPaintColor('c-green')" title="Ghunnah">
+                </div>
+                <!-- Grey (#a8a8a6) -->
+                <div class="color-circle" style="background:#a8a8a6" onclick="setPaintColor('c-grey')" title="Idgham">
+                </div>
+                <!-- Blue Dark (#006b9a) - Tafkhim -->
+                <div class="color-circle" style="background:#006b9a" onclick="setPaintColor('c-blue-dark')"
+                    title="Tafkhim"></div>
+                <!-- Blue Light (#00a0e3) - Qalqala -->
+                <div class="color-circle" style="background:#00a0e3" onclick="setPaintColor('c-blue-light')"
+                    title="Qalqala"></div>
+
+                <!-- Clear -->
+                <div class="color-circle" style="background:#fff; border:1px solid #ccc; color: #333;"
+                    onclick="setPaintColor('clear')" title="Eraser">✕</div>
+            </div>
+
+            <div style="margin-top:20px; display:flex; justify-content:space-between;">
+                <button onclick="closeModal()">Cancel</button>
+                <button class="primary" onclick="commitEdit()">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Force cache bust -->
+    <script src="quran_data.js?v=26"></script>
+    <script>
+        // State
+        let quranIndex = window.quranIndex || [];
+        let currentThumnFilename = '';
+        // Removed currentThumnData as it is not used/populated
+
+        // Modal State
+        let currentWordElement = null;
+        let tempCharData = [];
+        let activePaintColor = null;
+
+        function logStatus(msg) {
+            console.log(msg);
+            document.getElementById('debug-status').textContent = msg;
+        }
+
+        // Helper for HEX conversion
+        function rgbToHex(col) {
+            if (!col) return '#000000';
+            if (col.startsWith('#')) return col;
+            const rgb = col.match(/\d+/g);
+            if (!rgb) return col;
+            return '#' + ((1 << 24) + (parseInt(rgb[0]) << 16) + (parseInt(rgb[1]) << 8) + parseInt(rgb[2])).toString(16).slice(1);
+        }
+
+        // 1. Init
+        window.onload = () => {
+            logStatus("Window Loaded. Checking quranIndex...");
+
+            if (typeof quranIndex === 'undefined' || !quranIndex.length) {
+                if (window.quranIndex && window.quranIndex.length) {
+                    quranIndex = window.quranIndex;
+                } else {
+                    logStatus("Error: quran_data.js not loaded or empty.");
+                    alert("Error: quran_data.js not loaded. Please run convert_index.js");
+                    return;
+                }
+            }
+
+            logStatus(`Data Loaded. Found ${quranIndex.length} hizbs. Populating dropdown...`);
+
+            const sel = document.getElementById('hizb-select');
+            quranIndex.forEach((h, i) => {
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.textContent = h.hizb_name;
+                sel.appendChild(opt);
+            });
+
+            // Load first hizb by default
+            loadHizbThumns();
+        };
+
+        // 2. Navigation
+        function loadHizbThumns() {
+            try {
+                const sel = document.getElementById('hizb-select');
+                const thumnSel = document.getElementById('thumn-select');
+
+                if (!sel.value) {
+                    if (sel.options.length > 0) sel.selectedIndex = 0;
+                    else {
+                        logStatus("No options in dropdown.");
+                        return;
+                    }
+                }
+
+                const hizbIdx = sel.value;
+                const hizb = quranIndex[hizbIdx];
+
+                if (!hizb) return;
+
+                // CLEAR & POPULATE THUMN SELECT
+                thumnSel.innerHTML = ''; // Start fresh
+
+                if (!hizb.atman || !hizb.atman.length) {
+                    logStatus(`Error: No Thumns found for ${hizb.hizb_name}`);
+                    const opt = document.createElement('option');
+                    opt.textContent = "No Thumns";
+                    thumnSel.appendChild(opt);
+                    return;
+                }
+
+                hizb.atman.forEach((thumn) => {
+                    const opt = document.createElement('option');
+                    opt.value = thumn.file; // Store filename as value
+                    // Use filename pattern (e.g. hizb1_thumn1) as label
+                    opt.textContent = thumn.file.replace('.json', '');
+                    thumnSel.appendChild(opt);
+                });
+
+                // AUTO-SELECT FIRST THUMN
+                thumnSel.selectedIndex = 0;
+                logStatus(`Loaded Thumns for ${hizb.hizb_name}`);
+
+                // TRIGGER LOAD
+                loadThumnHTML();
+
+            } catch (e) {
+                logStatus("Error: " + e.message);
+            }
+        }
+
+        async function loadThumnHTML() {
+            const thumnSel = document.getElementById('thumn-select');
+            // If nothing selected, or element missing, fallback or return
+            if (!thumnSel || !thumnSel.value) return;
+
+            currentThumnFilename = thumnSel.value.replace('.json', '.html');
+
+            const display = document.getElementById('quran-display');
+            display.innerHTML = '';
+
+            try {
+                const url = `quran_html/${currentThumnFilename}?t=${Date.now()}`;
+
+                logStatus(`Fetching ${url}...`);
+                const res = await fetch(url);
+
+                if (!res.ok) throw new Error(`HTTP ${res.status} - File not found`);
+
+                const htmlContent = await res.text();
+                logStatus(`Loaded ${htmlContent.length} bytes. Rendering...`);
+
+                display.innerHTML = htmlContent;
+
+                logStatus(`Ready. Loaded ${currentThumnFilename}`);
+
+            } catch (e) {
+                logStatus("Load Error: " + e.message);
+                alert("Load Error: " + e.message);
+            }
+        }
+
+        // 3. Edit Logic (Modal)
+        window.editWord = function (element) {
+            currentWordElement = element;
+            tempCharData = [];
+
+            // 1. Flatten DOM into a linear list of {char, color}
+            // This is crucial because the HTML might have the letter in one span and the diacritic in another.
+            let rawChars = [];
+            const childSpans = element.querySelectorAll('span');
+
+            if (childSpans.length > 0) {
+                childSpans.forEach(span => {
+                    const spanText = span.textContent;
+                    const spanColor = span.style.color || '#000000';
+                    Array.from(spanText).forEach(c => {
+                        rawChars.push({ char: c, color: spanColor });
+                    });
+                });
+            } else {
+                const fullText = element.textContent;
+                Array.from(fullText).forEach(c => {
+                    rawChars.push({ char: c, color: '#000000' });
+                });
+            }
+
+            // 2. Group the linear list
+            // STRICT Harakat for attachment: 064B-0655, 0670
+            const isAttachedDiacritic = (c) => /[\u064B-\u0655\u0670]/.test(c);
+
+            let currentToken = null; // { text: "", color: "" }
+
+            rawChars.forEach(item => {
+                if (currentToken && isAttachedDiacritic(item.char)) {
+                    // Attach to previous token
+                    currentToken.text += item.char;
+                    // We keep the color of the BASE letter for the whole group to ensure consistency
+                    // If the user wants to color them differently, they can't do it in this "Grouped" mode anyway.
+                } else {
+                    // Push previous
+                    if (currentToken) {
+                        tempCharData.push({ char: currentToken.text, color: currentToken.color });
+                    }
+                    // Start new
+                    currentToken = { text: item.char, color: item.color };
+                }
+            });
+            // Push last
+            if (currentToken) {
+                tempCharData.push({ char: currentToken.text, color: currentToken.color });
+            }
+
+            activePaintColor = null;
+            renderModalView();
+            document.getElementById('editor-modal').style.display = 'flex';
+        };
+
+        function closeModal() {
+            document.getElementById('editor-modal').style.display = 'none';
+            currentWordElement = null;
+        }
+
+        function renderModalView() {
+            const view = document.getElementById('modal-word-view');
+            view.innerHTML = '';
+
+            const isStandaloneDiacritic = (char) => {
+                return char.length === 1 && /[\u064B-\u065F\u0670\u06D6-\u06ED]/.test(char);
+            };
+
+            // Layout: Right-to-Left (Row default in RTL)
+            tempCharData.forEach((item, index) => {
+                const s = document.createElement('span');
+                s.className = 'modal-char';
+
+                if (isStandaloneDiacritic(item.char)) {
+                    // It is a standalone mark (probably Waqf or error)
+                    s.textContent = '◌' + item.char;
+                    s.style.color = '#888';
+                } else {
+                    s.textContent = item.char;
+                }
+
+                // Apply the item's stored color
+                if (item.color) s.style.color = item.color;
+
+                s.onclick = (e) => {
+                    e.stopPropagation();
+                    if (activePaintColor !== null) {
+                        applyColor(item, activePaintColor, s);
+                    }
+                };
+                view.appendChild(s);
+            });
+        }
+
+        function applyColor(item, cls, domElement) {
+            let newColor = '#000000';
+
+            if (cls !== 'clear') {
+                const colorMap = {
+                    'c-red-dark': '#ae035f',
+                    'c-red-light': '#df0479',
+                    'c-orange': '#eb7e08',
+                    'c-yellow': "#e8ac03",
+                    'c-green': '#059340',
+                    'c-grey': '#a8a8a6',
+                    'c-blue-dark': '#006b9a',
+                    'c-blue-light': '#00a0e3'
+                };
+                newColor = colorMap[cls] || '#000000';
+            }
+
+            item.color = newColor;
+            domElement.style.color = newColor;
+        }
+
+        function setPaintColor(cls) {
+            activePaintColor = cls;
+
+            const buttons = document.querySelectorAll('.color-circle');
+            buttons.forEach(b => {
+                b.style.border = '2px solid transparent';
+                b.style.transform = 'scale(1)';
+            });
+
+            if (cls) {
+                const activeCircle = Array.from(buttons).find(c => c.getAttribute('onclick').includes("'" + cls + "'"));
+                if (activeCircle) {
+                    activeCircle.style.border = '2px solid #333';
+                    activeCircle.style.transform = 'scale(1.1)';
+                }
+            } else {
+                const clearBtn = Array.from(buttons).find(b => b.innerText === '✕');
+                if (clearBtn) {
+                    clearBtn.style.border = '2px solid #333';
+                    clearBtn.style.transform = 'scale(1.1)';
+                }
+            }
+        }
+
+        function commitEdit() {
+            if (!currentWordElement) return;
+
+            currentWordElement.innerHTML = '';
+
+            // Reconstruct Spans
+            // Optimization: Merge adjacent same-colors
+            let currentSpan = null;
+
+            tempCharData.forEach(item => {
+                if (!currentSpan) {
+                    currentSpan = { text: item.char, color: item.color };
+                } else {
+                    if (item.color === currentSpan.color) {
+                        currentSpan.text += item.char;
+                    } else {
+                        // Flush
+                        appendSpan(currentWordElement, currentSpan);
+                        currentSpan = { text: item.char, color: item.color };
+                    }
+                }
+            });
+            if (currentSpan) appendSpan(currentWordElement, currentSpan);
+
+            closeModal();
+        }
+
+        function appendSpan(parent, data) {
+            const s = document.createElement('span');
+            s.textContent = data.text;
+            if (data.color !== '#000000') s.style.color = data.color;
+            parent.appendChild(s);
+        }
+
+        // --- CUSTOM DATA EXTRACTION (DOM Scraper) ---
+        // V2: Recursive Text Node Traversal + Computed Style
+        // This ensures we get the *actual* rendered color, regardless of nesting (word-span -> span -> text)
+        // or styling method (class vs inline style).
+        function extractDataFromDOM() {
+            const display = document.getElementById('quran-display');
+            let data = [];
+
+            // Traverse function
+            function traverse(node) {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    // We found text. 
+                    // CHECK FOR WHITESPACE: If it's a gap between words, we MUST preserve it as a space.
+                    const textContent = node.nodeValue;
+                    if (textContent.trim() === '') {
+                        // It is whitespace. If it has length, it's likely a space between words.
+                        if (textContent.length > 0) {
+                            data.push({ char: ' ', color: '#000000' });
+                        }
+                        return;
+                    }
+
+                    // Determine Color & Alignment via Parent
+                    let hexColor = '#000000';
+                    let align = 'normal';
+
+                    if (node.parentElement) {
+                        const style = window.getComputedStyle(node.parentElement);
+                        hexColor = rgbToHex(style.color);
+
+                        // Check Alignment (Recursive up to root)
+                        let p = node.parentElement;
+                        while (p && p.id !== 'quran-display') {
+                            const pStyle = window.getComputedStyle(p);
+                            if (pStyle.textAlign === 'center' || p.classList.contains('centered-block')) {
+                                align = 'center';
+                                break;
+                            }
+                            p = p.parentElement;
+                        }
+                    }
+
+                    // Check Bold (Computed Style)
+                    let isBold = false;
+                    let relativeSize = 1.0;
+
+                    if (node.parentElement) {
+                        const style = window.getComputedStyle(node.parentElement);
+                        const weight = style.fontWeight;
+                        if (weight === 'bold' || parseInt(weight) >= 700) {
+                            isBold = true;
+                        }
+
+                        // Check explicit inline size (Surah Name Helper)
+                        if (node.parentElement.style.fontSize === '0.5em') {
+                            relativeSize = 0.5;
+                        }
+                    }
+
+                    Array.from(textContent).forEach(c => {
+                        data.push({ char: c, color: hexColor, align: align, isBold: isBold, relativeSize: relativeSize });
+                    });
+                    return;
+                }
+
+                // Check for BR tags (Line Breaks) -> Treat as NEWLINE
+                if (node.nodeName === 'BR') {
+                    // Check alignment for BR too
+                    let align = 'normal';
+                    let p = node.parentElement;
+                    while (p && p.id !== 'quran-display') {
+                        const pStyle = window.getComputedStyle(p);
+                        if (pStyle.textAlign === 'center' || p.classList.contains('centered-block')) {
+                            align = 'center';
+                            break;
+                        }
+                        p = p.parentElement;
+                    }
+                    // PUSH NEWLINE CHAR
+                    data.push({ char: '\n', color: '#000000', align: align });
+                    return;
+                }
+
+                // If Element is BLOCK (DIV, P, etc), we might need newlines
+                const isBlock = ['DIV', 'P', 'H1', 'H2', 'H3'].includes(node.nodeName);
+
+                if (isBlock) {
+                    // Logic: If we are entering a block, ensures we are on a new line (unless it's the start)
+                    // But strictly, let's just traverse. 
+                    // The simple way: Add a newline AFTER a block element is processed? 
+                    // Or check if the previous item was a newline.
+                    // Let's stick to traversing, but maybe handle the "Centered Block" specifically?
+                    // Currently toggleCenter wraps in a DIV.
+                    // If we encounter a DIV, we should ensure separation.
+
+                    // We can rely on CSS display style? 
+                    // Let's just recurse. If the user put BRs, we capture them.
+                    // But toggleCenter() DOES NOT add BRs. It just wraps in DIV.
+                    // So "Text </div><div center> Centered </div><div> Text"
+                    // This renders as lines in HTML. But in our extraction, it would join them if we don't handle block.
+                }
+
+                if (node.childNodes && node.childNodes.length > 0) {
+                    // Check if this node is a block element that implies a line break
+                    const style = window.getComputedStyle(node);
+                    const isDisplayBlock = style.display === 'block' || style.display === 'flex'; // simplistic
+
+                    // Helper: Determine alignment of THIS node (for the newline)
+                    let blockAlign = 'normal';
+                    if (style.textAlign === 'center' || node.classList.contains('centered-block')) {
+                        blockAlign = 'center';
+                    }
+
+                    // Helper to check if last char was newline
+                    const lastCharIsNewline = () => {
+                        if (data.length === 0) return true; // Start is like newline
+                        return data[data.length - 1].char === '\n';
+                    };
+
+                    // Pre-Block Newline
+                    if (isDisplayBlock) {
+                        if (!lastCharIsNewline()) {
+                            data.push({ char: '\n', color: '#000000', align: blockAlign });
+                        }
+                    }
+
+                    node.childNodes.forEach(child => traverse(child));
+
+                    // Post-Block Newline
+                    if (isDisplayBlock) {
+                        if (!lastCharIsNewline()) {
+                            data.push({ char: '\n', color: '#000000', align: blockAlign });
+                        }
+                    }
+                }
+            }
+
+            // Start traversal
+            if (display.hasChildNodes()) {
+                display.childNodes.forEach(child => traverse(child));
+            }
+
+            return data;
+        }
+
+        // --- Save & Export Logic (Server Side) ---
+
+        // 1. SAVE WORK (HTML + Source JSON)
+        async function saveWork() {
+            if (!currentThumnFilename) {
+                alert("Makin ta fichier mchargé!");
+                return;
+            }
+
+            try {
+                // A. Save HTML (The View)
+                // Ensure filename ends in .html
+                let htmlFilename = currentThumnFilename.replace(/\.json$/i, '.html');
+                if (!htmlFilename.endsWith('.html')) htmlFilename += '.html';
+
+                const htmlContent = document.getElementById('quran-display').innerHTML;
+
+                await fetch('/api/save-html', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filename: htmlFilename, content: htmlContent })
+                });
+
+                // B. Save Source JSON (Structure)
+                const extractedData = extractDataFromDOM();
+                const sourceContent = extractedData.map(d => ({ char: d.char, tajweed: d.color }));
+
+                // Ensure filename ends in .json
+                let sourceFilename = currentThumnFilename.replace(/\.html$/i, '.json');
+                if (!sourceFilename.endsWith('.json')) sourceFilename += '.json';
+
+                await fetch('/api/save-source', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filename: sourceFilename, content: sourceContent })
+                });
+
+                alert("✅ Je t'ai sauvgardé le travail (HTML & Source).");
+
+            } catch (err) {
+                console.error(err);
+                alert("Erreur f Sauvgarde: " + err.message);
+            }
+        }
+
+        // 2. EXPORT ANDROID (Ready for App)
+        async function exportAndroid() {
+            if (!currentThumnFilename) return;
+
+            // Reconstruct Android Data from DOM
+            // Use the generator to get optimized {text, spans} format
+            // This reduces size (excludes black) and provides the structure Android expects
+            const androidData = generateAndroidJSON(true);
+
+            // Ensure filename ends in .json (Android Nadi)
+            let baseName = currentThumnFilename.replace(/\.html$/i, '').replace(/\.json$/i, '');
+            const androidFilename = baseName + '.json';
+
+            try {
+                const response = await fetch('/api/save-android', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        filename: androidFilename,
+                        content: androidData
+                    })
+                });
+
+                if (response.ok) {
+                    alert("✅ Export mcha l 'json_nadi' mrigel.");
+                } else {
+                    alert("Error saving Android JSON!");
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Server Error: " + err.message);
+            }
+        }
+
+        // --- Android JSON Generator & Verifier (Legacy / Verif) ---
+        function generateAndroidJSON(returnOnly = false) {
+            // Use our robust extractor
+
+            const d = extractDataFromDOM(); // Call extractor once
+            let fullText = "";
+            let spans = [];
+            d.forEach((item, idx) => {
+                fullText += item.char;
+                if (item.color !== '#000000') {
+                    spans.push({ start: idx, end: idx + 1, color: item.color });
+                }
+            });
+            // Merge spans
+            let mergedSpans = [];
+            if (spans.length > 0) {
+                let current = spans[0];
+                for (let i = 1; i < spans.length; i++) {
+                    let next = spans[i];
+                    if (next.start === current.end && next.color === current.color) {
+                        current.end = next.end;
+                    } else {
+                        mergedSpans.push(current);
+                        current = next;
+                    }
+                }
+                mergedSpans.push(current);
+            }
+
+            // --- 2. Alignment Logic (Unified) ---
+            // Now we just process the 'align' property from extractDataFromDOM
+            let alignments = [];
+            d.forEach((item, idx) => {
+                if (item.align === 'center') {
+                    alignments.push({ start: idx, end: idx + 1, align: 'center' });
+                }
+            });
+
+            // Merge Alignments
+            let mergedAligns = [];
+            if (alignments.length > 0) {
+                let current = alignments[0];
+                for (let i = 1; i < alignments.length; i++) {
+                    let next = alignments[i];
+                    if (next.start === current.end && next.align === current.align) {
+                        current.end = next.end;
+                    } else {
+                        // Only push if NOT normal (optimization)
+                        if (current.align !== 'normal') {
+                            mergedAligns.push(current);
+                        }
+                        current = next;
+                    }
+                }
+                if (current.align !== 'normal') {
+                    mergedAligns.push(current);
+                }
+            }
+
+            // --- 3. Style Logic (Bold) ---
+            let styles = [];
+            d.forEach((item, idx) => {
+                if (item.isBold) {
+                    styles.push({ start: idx, end: idx + 1, style: 'bold' });
+                }
+            });
+
+            // Merge Styles
+            let mergedStyles = [];
+            if (styles.length > 0) {
+                let current = styles[0];
+                for (let i = 1; i < styles.length; i++) {
+                    let next = styles[i];
+                    if (next.start === current.end && next.style === current.style) {
+                        current.end = next.end;
+                    } else {
+                        mergedStyles.push(current);
+                        current = next;
+                    }
+                }
+                mergedStyles.push(current);
+            }
+
+            // --- 4. Size Logic (Surah) ---
+            let sizes = [];
+            d.forEach((item, idx) => {
+                if (item.relativeSize && item.relativeSize !== 1.0) {
+                    sizes.push({ start: idx, end: idx + 1, size: item.relativeSize });
+                }
+            });
+
+            // Merge Sizes
+            let mergedSizes = [];
+            if (sizes.length > 0) {
+                let current = sizes[0];
+                for (let i = 1; i < sizes.length; i++) {
+                    let next = sizes[i];
+                    if (next.start === current.end && next.size === current.size) {
+                        current.end = next.end;
+                    } else {
+                        mergedSizes.push(current);
+                        current = next;
+                    }
+                }
+                mergedSizes.push(current);
+            }
+
+            if (returnOnly) {
+                return { text: fullText, spans: mergedSpans, alignments: mergedAligns, styles: mergedStyles, sizes: mergedSizes };
+            }
+
+            return { text: fullText, spans: mergedSpans, alignments: mergedAligns };
+        }
+
+        // --- CENTER TOGGLE LOGIC ---
+        function toggleCenter() {
+            const selection = window.getSelection();
+            if (!selection.rangeCount) return;
+
+            const range = selection.getRangeAt(0);
+
+            // 1. Validation: Ensure we actually selected something
+            if (range.toString().trim().length === 0 && range.collapsed) {
+                alert("Sélectionner l-text li bghiti t-centrer 3ad cliqué.");
+                return;
+            }
+
+            // 2. Wrap Selection in centered DIV
+            try {
+                const wrapper = document.createElement('div');
+                wrapper.style.textAlign = 'center';
+                wrapper.className = 'centered-block'; // Helpful for debugging
+
+                // Extract contents (removes them from current position)
+                const fragment = range.extractContents();
+
+                // Append to wrapper
+                wrapper.appendChild(fragment);
+
+                // Insert wrapper back
+                range.insertNode(wrapper);
+
+                // Clean selection
+                selection.removeAllRanges();
+            } catch (e) {
+                console.error(e);
+                alert("Mochkil f l-sélection. 7awel t-sélectionner s-star m9ad.");
+            }
+
+        }
+
+        // --- BOLD TOGGLE LOGIC ---
+        function toggleBold() {
+            document.execCommand('bold', false, null);
+        }
+
+        // --- NORMAL (UNDO CENTER) LOGIC ---
+        function toggleNormal() {
+            const selection = window.getSelection();
+            if (!selection.rangeCount) return;
+
+            const range = selection.getRangeAt(0);
+            let container = range.commonAncestorContainer;
+            if (container.nodeType === 3) container = container.parentElement;
+
+            // Find closest centered block
+            let centeredBlock = null;
+            let p = container;
+            while (p && p.id !== 'quran-display') {
+                if (p.classList.contains('centered-block') || p.style.textAlign === 'center') {
+                    centeredBlock = p;
+                    break;
+                }
+                p = p.parentElement;
+            }
+
+            if (centeredBlock) {
+                // UNWRAP
+                const parent = centeredBlock.parentNode;
+                while (centeredBlock.firstChild) {
+                    parent.insertBefore(centeredBlock.firstChild, centeredBlock);
+                }
+                parent.removeChild(centeredBlock);
+            } else {
+                alert("Had l-blassa aslan Normal (ma m-centryach).");
+            }
+        }
+
+
+        // --- Verification Logic ---
+        function verifyAndroidJSON() {
+            const data = generateAndroidJSON(true); // Get data
+            const view = document.getElementById('modal-word-view');
+            const title = document.querySelector('#editor-modal h3');
+            const palette = document.querySelector('.color-palette');
+            const paintStatus = document.getElementById('paint-status');
+            const cancelBtn = document.querySelector('#editor-modal button:not(.primary)');
+            const doneBtn = document.querySelector('#editor-modal button.primary');
+
+            // Hide Editor controls
+            palette.style.display = 'none';
+            paintStatus.style.display = 'none';
+            doneBtn.style.display = 'none'; // Only "Close" needed
+
+            title.textContent = "🔍 JSON Data Verification";
+            cancelBtn.textContent = "Close";
+
+            // Build Table
+            let html = `
+                <div style="max-height: 400px; overflow-y: auto; text-align: left; direction: ltr;">
+                <table style="width:100%; border-collapse: collapse; font-family: monospace; font-size: 14px;">
+                    <thead style="background: #f0f0f0; position: sticky; top: 0;">
+                        <tr>
+                            <th style="padding: 5px; border: 1px solid #ddd;">Idx</th>
+                            <th style="padding: 5px; border: 1px solid #ddd;">Char</th>
+                            <th style="padding: 5px; border: 1px solid #ddd;">Unicode</th>
+                            <th style="padding: 5px; border: 1px solid #ddd;">Color (Hex)</th>
+                            <th style="padding: 5px; border: 1px solid #ddd;">Align</th>
+                            <th style="padding: 5px; border: 1px solid #ddd;">Size</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            const chars = Array.from(data.text);
+            chars.forEach((char, index) => {
+                // Find if this index has a span
+                const span = data.spans.find(s => index >= s.start && index < s.end);
+                const color = span ? span.color : '#000000 (Default)';
+
+                // Find if this index has alignment
+                const alignItem = data.alignments ? data.alignments.find(a => index >= a.start && index < a.end) : null;
+                const alignStr = alignItem ? `<strong>${alignItem.align.toUpperCase()}</strong>` : '-';
+
+                // Find Size
+                const sizeItem = data.sizes ? data.sizes.find(s => index >= s.start && index < s.end) : null;
+                const sizeStr = sizeItem ? `<strong>${sizeItem.size}em</strong>` : '1.0';
+
+                html += `
+                    <tr style="background: ${color !== '#000000 (Default)' ? '#e6fffa' : 'transparent'}">
+                        <td style="padding: 5px; border: 1px solid #ddd;">${index}</td>
+                        <td style="padding: 5px; border: 1px solid #ddd; font-family: 'DigitalKhattMadina'; font-size: 20px; text-align: center;">${char}</td>
+                         <td style="padding: 5px; border: 1px solid #ddd;">U+${char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}</td>
+                        <td style="padding: 5px; border: 1px solid #ddd;">
+                            <span style="display:inline-block; width:12px; height:12px; vertical-align:middle; background:${color.split(' ')[0]}; border:1px solid #ccc; margin-right:5px;"></span>
+                            ${color}
+                        </td>
+                        <td style="padding: 5px; border: 1px solid #ddd; text-align:center;">${alignStr}</td>
+                        <td style="padding: 5px; border: 1px solid #ddd; text-align:center;">${sizeStr}</td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table></div>`;
+
+            // Add Summary of Alignments
+            if (data.alignments && data.alignments.length > 0) {
+                html += `<div style="margin-top:10px; padding:10px; background:#e8f4fd; border:1px solid #b6e0fe;">
+                            <strong>✅ Found ${data.alignments.length} Centered Blocks.</strong>
+                          </div>`;
+            } else {
+                html += `<div style="margin-top:10px; padding:10px; background:#fff3cd; border:1px solid #ffeeba;">
+                            <strong>⚠️ No Centered Text Found.</strong>
+                          </div>`;
+            }
+
+            view.innerHTML = html;
+            view.style.display = 'block'; // Ensure block
+            view.style.fontSize = '14px'; // Reset size
+
+            // Show Modal with special close handler
+            const modal = document.getElementById('editor-modal');
+            modal.style.display = 'flex';
+
+            // Temporary override of close
+            const oldOnclick = cancelBtn.onclick;
+            cancelBtn.onclick = () => {
+                modal.style.display = 'none';
+                // Reset UI for next time
+                setTimeout(() => {
+                    title.innerHTML = 'Edit Word Colors <small>(Popup)</small>';
+                    palette.style.display = 'flex';
+                    paintStatus.style.display = 'block';
+                    doneBtn.style.display = 'inline-block';
+                    cancelBtn.textContent = 'Cancel';
+                    view.style.display = 'flex'; // Restore flex
+                    view.style.fontSize = '48px'; // Restore size
+                    cancelBtn.onclick = oldOnclick;
+                }, 200);
+            };
+        }
+        // --- SURAH HEADER HELPER ---
+        function insertSurahHeader() {
+            const nameInput = document.getElementById('surah-name-input');
+            const name = nameInput.value.trim();
+
+            if (!name) {
+                alert("Ktab smiyet s-soura ba3da!");
+                return;
+            }
+
+            // Create Header HTML
+            const headerHTML = `
+                <div class="centered-block" style="text-align: center; margin: 10px 0;">
+                    <div style="font-weight: bold; margin-bottom: 5px;">سورة ${name}</div>
+                    <div>بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>
+                    <br><br>
+                </div>
+            `;
+
+            // Insert at Cursor or Append
+            document.execCommand('insertHTML', false, headerHTML);
+
+            // Clear input
+            nameInput.value = '';
+        }
+        // --- SURAH HEADER HELPER (Dropdown + Prepend) ---
+        const surahNames = [
+            "الفاتحة", "البقرة", "آل عمران", "النساء", "المائدة", "الأنعام", "الأعراف", "الأنفال", "التوبة", "يونس",
+            "هود", "يوسف", "الرعد", "إبراهيم", "الحجر", "النحل", "الإسراء", "الكهف", "مريم", "طه",
+            "الأنبياء", "الحج", "المؤمنون", "النور", "الفرقان", "الشعراء", "النمل", "القصص", "العنكبوت", "الروم",
+            "لقمان", "السجدة", "الأحزاب", "سبأ", "فاطر", "يس", "الصافات", "ص", "الزمر", "غافر",
+            "فصلت", "الشورى", "الزخرف", "الدخان", "الجاثية", "الأحقاف", "محمد", "الفتح", "الحجرات", "ق",
+            "الذاريات", "الطور", "النجم", "القمر", "الرحمن", "الواقعة", "الحديد", "المجادلة", "الحشر", "الممتحنة",
+            "الصف", "الجمعة", "المنافقون", "التغابن", "الطلاق", "التحريم", "الملك", "القلم", "الحاقة", "المعارج",
+            "نوح", "الجن", "المزمل", "المدثر", "القيامة", "الإنسان", "المرسلات", "النبأ", "النازعات", "عبس",
+            "التكوير", "الإنفطار", "المطففين", "الإنشقاق", "البروج", "الطارق", "الأعلى", "الغاشية", "الفجر", "البلد",
+            "الشمس", "الليل", "الضحى", "الشرح", "التين", "العلق", "القدر", "البينة", "الزلزلة", "العاديات",
+            "القارعة", "التكاثر", "العصر", "الهمزة", "الفيل", "قريش", "الماعون", "الكوثر", "الكافرون", "النصر",
+            "المسد", "الإخلاص", "الفلق", "الناس"
+        ];
+
+        // Populate Dropdown
+        const surahSelect = document.getElementById('surah-select');
+        if (surahSelect) {
+            // Clear existing options first (except default)
+            surahSelect.innerHTML = '<option value="">Select Surah</option>';
+
+            surahNames.forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = name;
+                surahSelect.appendChild(opt);
+            });
+        }
+
+        function prependSurahName() {
+            const surahSelect = document.getElementById('surah-select');
+            const name = surahSelect ? surahSelect.value : "";
+
+            if (!name) {
+                alert("Ikhtar Smiyet S-soura mn l-lista!");
+                return;
+            }
+
+            const selection = window.getSelection();
+            if (!selection.rangeCount) {
+                alert("Selectionner l-Basmala ba3da!");
+                return;
+            }
+
+            const range = selection.getRangeAt(0);
+
+            // Create Inline Span
+            const span = document.createElement('span');
+            span.style.fontWeight = 'bold';
+            span.style.fontSize = '0.5em'; // Even smaller font (User request)
+            span.style.color = '#000'; // Ensure black
+            span.style.marginLeft = '20px'; // Space between Surah and Basmala (RTL safe)
+            span.textContent = `(سورة ${name})`;
+
+            // Insert at the START of the selection (Prepend)
+            range.insertNode(span);
+
+            // Move cursor after the inserted span
+            range.setStartAfter(span);
+            range.setEndAfter(span);
+            selection.removeAllRanges();
+            selection.addRange(range);
+        }
+    </script>
+</body>
+
+</html>

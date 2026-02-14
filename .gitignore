@@ -1,0 +1,7 @@
+node_modules/
+*.zip
+*.bat
+tajweed_editor_backup_*.html
+.gemini/
+.DS_Store
+Thumbs.db

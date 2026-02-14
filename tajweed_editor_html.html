@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Static Tajweed Editor (V3 - Color Refactor)</title>
+    <style>
+        @font-face {
+            font-family: 'Font1';
+            src: url('./font1.ttf');
+        }
+
+        body {
+            font-family: 'Font1', sans-serif;
+            background: #fdf6e3;
+            padding: 20px;
+            direction: rtl;
+            text-align: right;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        #controls {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        select,
+        button {
+            padding: 8px 12px;
+            font-size: 16px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            cursor: pointer;
+        }
+
+        button.primary {
+            background: #007bff;
+            color: white;
+            border: none;
+        }
+
+        button.save {
+            background: #28a745;
+            color: white;
+            border: none;
+        }
+
+        #quran-display {
+            font-size: 32px;
+            line-height: 2.2;
+            white-space: pre-wrap;
+            text-align: justify;
+            border: 1px solid #eee;
+            padding: 20px;
+            min-height: 400px;
+        }
+
+        /* Word Container */
+        .word {
+            cursor: pointer;
+            padding: 2px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .word:hover {
+            background: #eee;
+        }
+
+        /* Colors */
+        .madd_lazim {
+            color: #ae035f;
+        }
+
+        .madd_mushba {
+            color: #df0479;
+        }
+
+        .madd_jaiz {
+            color: #eb7e08;
+        }
+
+        .madd_tabee {
+            color: #e8ac03;
+        }
+
+        .ghunnah {
+            color: #059340;
+        }
+
+        .idgham_grey {
+            color: #a8a8a6;
+        }
+
+        .qalqala {
+            color: #00a0e3;
+        }
+
+        .tafkhim {
+            color: #006b9a;
+        }
+
+        /* Aliases for Baker JSON output */
+        .tafkim {
+            color: #006b9a;
+        }
+
+        .red2 {
+            color: #eb7e08;
+        }
+
+        .red3 {
+            color: #ae035f;
+        }
+
+        .red4 {
+            color: #df0479;
+        }
+
+        .green {
+            color: #059340;
+        }
+
+        .lgray {
+            color: #a8a8a6;
+        }
+
+        .lkalkala {
+            color: #00a0e3;
+        }
+
+        /* Generic Color Utilities for Manual Overrides */
+        .c-red-dark {
+            color: #ae035f;
+        }
+
+        .c-blue-dark {
+            color: #00BFFF;
+            /* Brighter Blue for visibility */
+        }
+
+        .c-red-light {
+            color: #df0479;
+        }
+
+        .c-orange {
+            color: #eb7e08;
+        }
+
+        .c-yellow {
+            color: #e8ac03;
+        }
+
+        .c-green {
+            color: #059340;
+        }
+
+        .c-blue-dark {
+            color: #006b9a;
+        }
+
+        .c-blue-light {
+            color: #00a0e3;
+        }
+
+        .c-grey {
+            color: #a8a8a6;
+        }
+
+        /* Modal */
+        #editor-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .modal-word-view {
+            font-size: 48px;
+            margin: 20px 0;
+            border: 1px solid #eee;
+            padding: 10px;
+            background: #fafafa;
+            border-radius: 4px;
+        }
+
+        .modal-char {
+            cursor: pointer;
+            padding: 2px 4px;
+            border-radius: 4px;
+            border: 2px solid transparent;
+            /* Ensure Arabic letters in isolation are readable */
+            font-size: 48px;
+            display: inline-block;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        /* Attempt to fix the "Allah" split issue visually by reducing spacing? 
+           Actually, the real fix is grouping in JS. 
+           But let's improve the CSS first. */
+
+        .color-palette {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .color-circle {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .color-circle[data-active="true"] {
+            border-color: #333;
+            transform: scale(1.1);
+        }
+
+        /* Status Bar */
+        #status-msg {
+            margin-top: 10px;
+            font-weight: bold;
+            min-height: 20px;
+            color: #555;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <div id="controls">
+            <select id="hizb-select" onchange="loadHizbThumns()"></select>
+            <button onclick="loadThumn()">Reloader</button>
+            <button class="save" onclick="saveChanges()">💾 Save (Backend)</button>
+            <span id="loading" style="display:none; color:blue;">Loading...</span>
+        </div>
+
+        <div id="quran-display"></div>
+    </div>
+
+    <!-- Modal -->
+    <div id="editor-modal">
+        <div class="modal-content">
+            <h3>Edit Word</h3>
+            <div id="paint-status">Select a color to paint</div>
+
+            <div class="modal-word-view" id="modal-word-view"></div>
+
+            <div class="color-palette">
+                <!-- Red Dark (Madd Lazim) -->
+                <div class="color-circle c-red-dark" style="background:#ae035f" onclick="setPaintColor('c-red-dark')"
+                    title="Madd Lazim"></div>
+                <!-- Red Light (Madd Mushba) -->
+                <div class="color-circle c-red-light" style="background:#df0479" onclick="setPaintColor('c-red-light')"
+                    title="Madd Mushba"></div>
+                <!-- Orange (Madd Jaiz) -->
+                <div class="color-circle c-orange" style="background:#eb7e08" onclick="setPaintColor('c-orange')"
+                    title="Madd Jaiz">
+                </div>
+                <!-- Yellow (Madd Tabee) -->
+                <div class="color-circle c-yellow" style="background:#e8ac03" onclick="setPaintColor('c-yellow')"
+                    title="Madd Tabee"></div>
+                <!-- Green (Ghunnah) -->
+                <div class="color-circle c-green" style="background:#059340" onclick="setPaintColor('c-green')"
+                    title="Ghunnah">
+                </div>
+                <!-- Grey (Idgham) -->
+                <div class="color-circle c-grey" style="background:#a8a8a6" onclick="setPaintColor('c-grey')"
+                    title="Idgham"></div>
+                <!-- Blue Light (Qalqala) -->
+                <div class="color-circle c-blue-light" style="background:#00a0e3"
+                    onclick="setPaintColor('c-blue-light')" title="Qalqala">
+                </div>
+                <!-- Blue Dark (Tafkhim) -->
+                <div class="color-circle c-blue-dark" style="background:#006b9a" onclick="setPaintColor('c-blue-dark')"
+                    title="Tafkhim">
+                </div>
+                <!-- Clear -->
+                <div class="color-circle"
+                    style="background:#fff; border:1px solid #ccc; display:flex; align-items:center; justify-content:center"
+                    onclick="setPaintColor(null)" title="Clear">✕</div>
+            </div>
+
+            <div style="margin-top:20px; display:flex; justify-content:space-between;">
+                <button onclick="closeModal()">Cancel</button>
+                <button class="primary" onclick="commitEdit()">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let quranIndex = [];
+        let currentThumnFilename = '';
+
+        // Modal State
+        let activeWordElement = null; // The DOM element being edited
+        let tempWordData = []; // Array of char objects { char, class, style }
+        let activePaintColor = null;
+
+        // Configuration
+        const JSON_DIR = 'quran_html'; // Assuming we serve from root but files are in quran_html folder? 
+        // No, serve.js serves root. The files are in quran_html on disk. 
+        // If I request 'hizb1_thumn1.html', serve.js looks in root. 
+        // Wait, convert script saved to quran_html.
+        // serve.js serves '.' as root. 
+        // So I should request 'quran_html/hizb1_thumn1.html'.
+
+        // 1. Init
+        window.onload = async () => {
+            try {
+                const res = await fetch('quran_index.json');
+                if (!res.ok) throw new Error('Failed to load index');
+                quranIndex = await res.json();
+
+                const sel = document.getElementById('hizb-select');
+                quranIndex.forEach((h, i) => {
+                    const opt = document.createElement('option');
+                    opt.value = i;
+                    opt.textContent = h.hizb_name;
+                    sel.appendChild(opt);
+                });
+
+                loadHizbThumns();
+            } catch (e) {
+                alert("Error loading index: " + e.message);
+            }
+        };
+
+        // 2. Navigation
+        async function loadHizbThumns() {
+            const hizbIdx = document.getElementById('hizb-select').value;
+            const hizb = quranIndex[hizbIdx];
+            if (!hizb || !hizb.atman.length) return;
+
+            const firstThumn = hizb.atman[0];
+            // Convert JSON filename to HTML filename
+            currentThumnFilename = firstThumn.file.replace('.json', '.html');
+            loadThumn();
+        }
+
+        async function loadThumn() {
+            if (!currentThumnFilename) return;
+            document.getElementById('loading').style.display = 'inline';
+            try {
+                const res = await fetch(`quran_html/${currentThumnFilename}?t=${Date.now()}`);
+                if (!res.ok) throw new Error("File not found: " + currentThumnFilename);
+                const htmlContent = await res.text();
+
+                const display = document.getElementById('quran-display');
+                display.innerHTML = htmlContent;
+
+                // Re-attach listeners if needed? 
+                // The HTML has onclick="openEditor(this)". 
+                // That requires openEditor to be global.
+            } catch (e) {
+                alert("Load Error: " + e.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        // 3. Editor Logic
+        // This is called by the static HTML onclick attribute
+        window.openEditor = function (wordElement) {
+            activeWordElement = wordElement;
+            const children = Array.from(wordElement.childNodes);
+
+            tempWordData = [];
+
+            children.forEach(node => {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    // Split text node into chars
+                    for (let char of node.textContent) {
+                        tempWordData.push({ char: char, cls: null, style: null });
+                    }
+                } else if (node.nodeType === Node.ELEMENT_NODE && node.tagName === 'SPAN') {
+                    const cls = node.className || null;
+                    const style = node.style.color || null; // Capture inline color
+                    // A span might contain multiple chars if grouped
+                    for (let char of node.textContent) {
+                        tempWordData.push({ char: char, cls: cls, style: style });
+                    }
+                }
+            });
+
+            activePaintColor = null;
+            document.getElementById('editor-modal').style.display = 'flex';
+            renderModalView();
+            updatePaintStatus();
+        };
+
+        function closeModal() {
+            document.getElementById('editor-modal').style.display = 'none';
+            activeWordElement = null;
+        }
+
+        // Hex Map for Inline Styles (The Fix)
+        const CLASS_TO_HEX = {
+            'c-red-dark': '#ae035f',
+            'c-red-light': '#df0479',
+            'c-orange': '#eb7e08',
+            'c-yellow': '#e8ac03',
+            'c-green': '#059340',
+            'c-grey': '#a8a8a6',
+            'c-blue-light': '#00a0e3',
+            'c-blue-dark': '#00BFFF'
+        };
+
+        // Helper to check if char is a combining mark
+        function isCombiningMark(char) {
+            const code = char.charCodeAt(0);
+            if (code >= 0x064B && code <= 0x065F) return true;
+            if (code === 0x0670) return true;
+            if (code >= 0x06D6 && code <= 0x06ED) return true;
+            return false;
+        }
+
+        function renderModalView() {
+            const view = document.getElementById('modal-word-view');
+            view.innerHTML = '';
+
+            // INDIVIDUAL CHARACTER RENDERING - No grouping!
+            // Each character (including diacritics) is clickable independently
+            tempWordData.forEach((item, index) => {
+                const s = document.createElement('span');
+                s.className = 'modal-char';
+                s.textContent = item.char;
+
+                // Apply current color for visualization
+                if (item.cls) {
+                    s.classList.add(item.cls);
+                    if (CLASS_TO_HEX[item.cls]) {
+                        s.style.color = CLASS_TO_HEX[item.cls];
+                    }
+                }
+
+                s.onclick = () => {
+                    if (activePaintColor !== undefined) {
+                        if (activePaintColor === null) {
+                            item.cls = null;
+                            item.style = null;
+                        } else {
+                            item.cls = activePaintColor;
+                            item.style = CLASS_TO_HEX[activePaintColor];
+                        }
+                        renderModalView();
+                    }
+                };
+                view.appendChild(s);
+            });
+        }
+
+        function setPaintColor(color) {
+            activePaintColor = color;
+            updatePaintStatus();
+        }
+
+        function updatePaintStatus() {
+            const status = document.getElementById('paint-status');
+            const circles = document.querySelectorAll('.color-circle');
+
+            circles.forEach(c => {
+                c.style.border = '2px solid transparent';
+                c.style.transform = 'scale(1)';
+            });
+
+            if (activePaintColor === null) {
+                status.textContent = "Mode: Eraser / Clear";
+            } else if (activePaintColor === undefined) {
+                status.textContent = "Select a color to paint";
+            } else {
+                let name = activePaintColor;
+                if (name === 'c-red-dark') name = 'Madd Lazim (Red Darkers)';
+                else if (name === 'c-red-light') name = 'Madd Mushba (Red Light)';
+                else if (name === 'c-orange') name = 'Madd Jaiz (Orange)';
+                else if (name === 'c-yellow') name = 'Madd Tabee (Yellow)';
+                else if (name === 'c-green') name = 'Ghunnah (Green)';
+                else if (name === 'c-blue-dark') name = 'Tafkhim (Blue Dark)';
+                else if (name === 'c-blue-light') name = 'Qalqala (Blue Light)';
+                else if (name === 'c-grey') name = 'Idgham (Grey)';
+
+                status.textContent = "Mode: Painting " + name;
+
+                const activeCircle = Array.from(circles).find(c => c.getAttribute('onclick').includes("'" + activePaintColor + "'"));
+                if (activeCircle) {
+                    activeCircle.style.border = '2px solid #333';
+                    activeCircle.style.transform = 'scale(1.1)';
+                }
+            }
+        }
+
+        function commitEdit() {
+            if (!activeWordElement) return;
+
+            // Reconstruct the HTML for the word
+            activeWordElement.innerHTML = '';
+
+            // INDIVIDUAL CHARACTER RENDERING - No grouping!
+            // Each character gets its own span for independent coloring
+            tempWordData.forEach(item => {
+                const s = document.createElement('span');
+                s.textContent = item.char;
+                if (item.cls) {
+                    s.className = item.cls;
+                    // FORCE INLINE STYLE
+                    if (CLASS_TO_HEX[item.cls]) {
+                        s.style.color = CLASS_TO_HEX[item.cls];
+                    }
+                }
+                activeWordElement.appendChild(s);
+            });
+
+            closeModal();
+        }
+
+        // 5. Save Back to Server (HTML)
+        async function saveChanges() {
+            if (!currentThumnFilename) return;
+            document.getElementById('loading').style.display = 'inline';
+
+            try {
+                // We send the innerHTML of the container
+                // But we need to wrap it in the container div like the script did?
+                // The script generated: <div dir="rtl" class="quran-text">...</div>
+                // The editor loads ONLY that content into #quran-display.
+                // So #quran-display.innerHTML IS the content of the file?
+                // Wait, if I save just innerHTML, I might lose the wrapping <div> if I'm not careful.
+                // modify convert_to_html.js generated: <div ...> content </div>
+                // loadThumn sets display.innerHTML = content.
+                // So display.innerHTML contains <div ...> ... </div>?
+                // NO. display.innerHTML REPLACES the content. 
+                // formatted: <div id="quran-display"> <div class="quran-text"> ... </div> </div>
+
+                // Let's check what we load. convert_to_html writes a file starting with <div ...
+                // So when we fetch, we get that string.
+                // We put it in innerHTML.
+                // So quran-display contains the div.
+                // When we save, we should save quran-display.innerHTML.
+
+                const htmlContent = document.getElementById('quran-display').innerHTML;
+
+                const res = await fetch(`/save-html/${currentThumnFilename}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain' },
+                    body: htmlContent
+                });
+
+                if (res.ok) alert("Saved HTML successfully!");
+                else alert("Save failed: " + await res.text());
+
+            } catch (e) {
+                alert("Save Error: " + e.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+    </script>
+
+</body>
+
+</html>

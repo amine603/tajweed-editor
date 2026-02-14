@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Static Tajweed Editor (V26 - Visual: DigitalKhatt | Export: Android JSON)</title>
+
+    <style>
+        /* Primary Font Integration */
+        @font-face {
+            font-family: 'DigitalKhattMadina';
+            src: url('./digitalkhatt-madina-quranic.otf');
+        }
+
+        body {
+            /* Visual Comfort Font */
+            font-family: 'DigitalKhattMadina';
+            background: #fdf6e3;
+            padding: 20px;
+            direction: rtl;
+            text-align: right;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        #controls {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        #debug-status {
+            width: 100%;
+            background: #eee;
+            color: #333;
+            padding: 5px;
+            margin-bottom: 10px;
+            font-size: 14px;
+            border: 1px solid #ccc;
+        }
+
+        select,
+        button {
+            padding: 8px 12px;
+            font-size: 16px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            cursor: pointer;
+        }
+
+        button.primary {
+            background: #007bff;
+            color: white;
+            border: none;
+        }
+
+        #quran-display {
+            font-size: 32px;
+            line-height: 2.2;
+            white-space: normal;
+            /* Keep this fix for layout flow */
+            text-align: justify;
+            border: 1px solid #eee;
+            padding: 20px;
+            min-height: 400px;
+        }
+
+        .word {
+            cursor: pointer;
+            padding: 2px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .word:hover {
+            background: #eee;
+        }
+
+        /* Modal Styles */
+        #editor-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+        }
+
+        .modal-word-view {
+            font-size: 48px;
+            margin: 20px 0;
+            border: 1px solid #eee;
+            padding: 20px;
+            background: #fafafa;
+            border-radius: 4px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-family: 'DigitalKhattMadina';
+        }
+
+        .modal-char {
+            cursor: pointer;
+            /* Separation for editing: Break cursiveness */
+            display: inline-block;
+            min-width: 20px;
+            /* Ensure narrow diacritics are clickable */
+            text-align: center;
+            padding: 2px 4px;
+            margin: 0 1px;
+            border-bottom: 2px solid transparent;
+            /* Visual anchor */
+            background: white;
+            /* clearer contrast */
+            border-radius: 4px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .modal-char:hover {
+            background: #eee;
+            border-color: #ccc;
+            transform: scale(1.1);
+        }
+
+        /* Palette */
+        .color-palette {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 15px;
+            padding: 10px;
+            background: #eee;
+            border-radius: 4px;
+        }
+
+        .color-circle {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            display: flex;
+            /* For Clear icon */
+            align-items: center;
+            justify-content: center;
+        }
+
+        .color-circle:hover {
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <div id="debug-status">Initializing...</div>
+        <div id="controls">
+            <select id="hizb-select" onchange="loadHizbThumns()"></select>
+            <select id="thumn-select" onchange="loadThumnHTML()"></select>
+            <button onclick="exportHTML()">💾 Export HTML (Console)</button>
+            <button class="primary" onclick="saveAndExport()">💾 Save & Export (Server)</button>
+            <button onclick="saveSourceJSON()" style="background:#555; font-size:12px;">Save Source Only</button>
+            <button style="background:#28a745; color:white; border:none;" onclick="verifyAndroidJSON()">🔍 Verify
+                Data</button>
+            <button onclick="location.reload()">🔄 Refresh</button>
+        </div>
+
+        <div id="quran-display"></div>
+    </div>
+
+    <!-- Modal -->
+    <div id="editor-modal">
+        <div class="modal-content">
+            <h3>Edit Word Colors <small>(Popup)</small></h3>
+            <div id="paint-status" style="margin-bottom:10px; color:#666;">Select a color, then click a character to
+                paint.</div>
+
+            <div class="modal-word-view" id="modal-word-view"></div>
+
+            <div class="color-palette">
+                <!-- Red Dark (#ae035f) -->
+                <div class="color-circle" style="background:#ae035f" onclick="setPaintColor('c-red-dark')"
+                    title="Madd Lazim"></div>
+                <!-- Red Light (#df0479) -->
+                <div class="color-circle" style="background:#df0479" onclick="setPaintColor('c-red-light')"
+                    title="Madd Mushba"></div>
+                <!-- Orange (#eb7e08) -->
+                <div class="color-circle" style="background:#eb7e08" onclick="setPaintColor('c-orange')"
+                    title="Madd Jaiz"></div>
+                <!-- Yellow (#e8ac03) -->
+                <div class="color-circle" style="background:#e8ac03" onclick="setPaintColor('c-yellow')"
+                    title="Madd Tabee"></div>
+                <!-- Green (#059340) -->
+                <div class="color-circle" style="background:#059340" onclick="setPaintColor('c-green')" title="Ghunnah">
+                </div>
+                <!-- Grey (#a8a8a6) -->
+                <div class="color-circle" style="background:#a8a8a6" onclick="setPaintColor('c-grey')" title="Idgham">
+                </div>
+                <!-- Blue Dark (#006b9a) - Tafkhim -->
+                <div class="color-circle" style="background:#006b9a" onclick="setPaintColor('c-blue-dark')"
+                    title="Tafkhim"></div>
+                <!-- Blue Light (#00a0e3) - Qalqala -->
+                <div class="color-circle" style="background:#00a0e3" onclick="setPaintColor('c-blue-light')"
+                    title="Qalqala"></div>
+
+                <!-- Clear -->
+                <div class="color-circle" style="background:#fff; border:1px solid #ccc; color: #333;"
+                    onclick="setPaintColor('clear')" title="Eraser">✕</div>
+            </div>
+
+            <div style="margin-top:20px; display:flex; justify-content:space-between;">
+                <button onclick="closeModal()">Cancel</button>
+                <button class="primary" onclick="commitEdit()">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Force cache bust -->
+    <script src="quran_data.js?v=26"></script>
+    <script>
+        // State
+        let quranIndex = window.quranIndex || [];
+        let currentThumnFilename = '';
+
+        // Modal State
+        let currentWordElement = null;
+        let tempCharData = [];
+        let activePaintColor = null;
+
+        function logStatus(msg) {
+            console.log(msg);
+            document.getElementById('debug-status').textContent = msg;
+        }
+
+        // 1. Init
+        window.onload = () => {
+            logStatus("Window Loaded. Checking quranIndex...");
+
+            if (typeof quranIndex === 'undefined' || !quranIndex.length) {
+                if (window.quranIndex && window.quranIndex.length) {
+                    quranIndex = window.quranIndex;
+                } else {
+                    logStatus("Error: quran_data.js not loaded or empty.");
+                    alert("Error: quran_data.js not loaded. Please run convert_index.js");
+                    return;
+                }
+            }
+
+            logStatus(`Data Loaded. Found ${quranIndex.length} hizbs. Populating dropdown...`);
+
+            const sel = document.getElementById('hizb-select');
+            quranIndex.forEach((h, i) => {
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.textContent = h.hizb_name;
+                sel.appendChild(opt);
+            });
+
+            // Load first hizb by default
+            loadHizbThumns();
+        };
+
+        // 2. Navigation
+        function loadHizbThumns() {
+            try {
+                const sel = document.getElementById('hizb-select');
+                const thumnSel = document.getElementById('thumn-select');
+
+                if (!sel.value) {
+                    if (sel.options.length > 0) sel.selectedIndex = 0;
+                    else {
+                        logStatus("No options in dropdown.");
+                        return;
+                    }
+                }
+
+                const hizbIdx = sel.value;
+                const hizb = quranIndex[hizbIdx];
+
+                if (!hizb) return;
+
+                // CLEAR & POPULATE THUMN SELECT
+                thumnSel.innerHTML = ''; // Start fresh
+
+                if (!hizb.atman || !hizb.atman.length) {
+                    logStatus(`Error: No Thumns found for ${hizb.hizb_name}`);
+                    const opt = document.createElement('option');
+                    opt.textContent = "No Thumns";
+                    thumnSel.appendChild(opt);
+                    return;
+                }
+
+                hizb.atman.forEach((thumn) => {
+                    const opt = document.createElement('option');
+                    opt.value = thumn.file; // Store filename as value
+                    // Use filename pattern (e.g. hizb1_thumn1) as label
+                    opt.textContent = thumn.file.replace('.json', '');
+                    thumnSel.appendChild(opt);
+                });
+
+                // AUTO-SELECT FIRST THUMN
+                thumnSel.selectedIndex = 0;
+                logStatus(`Loaded Thumns for ${hizb.hizb_name}`);
+
+                // TRIGGER LOAD
+                loadThumnHTML();
+
+            } catch (e) {
+                logStatus("Error: " + e.message);
+            }
+        }
+
+        async function loadThumnHTML() {
+            const thumnSel = document.getElementById('thumn-select');
+            // If nothing selected, or element missing, fallback or return
+            if (!thumnSel || !thumnSel.value) return;
+
+            currentThumnFilename = thumnSel.value.replace('.json', '.html');
+
+            const display = document.getElementById('quran-display');
+            display.innerHTML = '';
+
+            try {
+                const url = `quran_html/${currentThumnFilename}?t=${Date.now()}`;
+
+                logStatus(`Fetching ${url}...`);
+                const res = await fetch(url);
+
+                if (!res.ok) throw new Error(`HTTP ${res.status} - File not found`);
+
+                const htmlContent = await res.text();
+                logStatus(`Loaded ${htmlContent.length} bytes. Rendering...`);
+
+                display.innerHTML = htmlContent;
+
+                logStatus(`Ready. Loaded ${currentThumnFilename}`);
+
+            } catch (e) {
+                logStatus("Load Error: " + e.message);
+                alert("Load Error: " + e.message);
+            }
+        }
+
+        // 3. Edit Logic (Modal)
+        window.editWord = function (element) {
+            currentWordElement = element;
+            tempCharData = [];
+
+            // 1. Flatten DOM into a linear list of {char, color}
+            // This is crucial because the HTML might have the letter in one span and the diacritic in another.
+            let rawChars = [];
+            const childSpans = element.querySelectorAll('span');
+
+            if (childSpans.length > 0) {
+                childSpans.forEach(span => {
+                    const spanText = span.textContent;
+                    const spanColor = span.style.color || '#000000';
+                    Array.from(spanText).forEach(c => {
+                        rawChars.push({ char: c, color: spanColor });
+                    });
+                });
+            } else {
+                const fullText = element.textContent;
+                Array.from(fullText).forEach(c => {
+                    rawChars.push({ char: c, color: '#000000' });
+                });
+            }
+
+            // 2. Group the linear list
+            // STRICT Harakat for attachment: 064B-0655, 0670
+            const isAttachedDiacritic = (c) => /[\u064B-\u0655\u0670]/.test(c);
+
+            let currentToken = null; // { text: "", color: "" }
+
+            rawChars.forEach(item => {
+                if (currentToken && isAttachedDiacritic(item.char)) {
+                    // Attach to previous token
+                    currentToken.text += item.char;
+                    // We keep the color of the BASE letter for the whole group to ensure consistency
+                    // If the user wants to color them differently, they can't do it in this "Grouped" mode anyway.
+                } else {
+                    // Push previous
+                    if (currentToken) {
+                        tempCharData.push({ char: currentToken.text, color: currentToken.color });
+                    }
+                    // Start new
+                    currentToken = { text: item.char, color: item.color };
+                }
+            });
+            // Push last
+            if (currentToken) {
+                tempCharData.push({ char: currentToken.text, color: currentToken.color });
+            }
+
+            activePaintColor = null;
+            renderModalView();
+            document.getElementById('editor-modal').style.display = 'flex';
+        };
+
+        function closeModal() {
+            document.getElementById('editor-modal').style.display = 'none';
+            currentWordElement = null;
+        }
+
+        function renderModalView() {
+            const view = document.getElementById('modal-word-view');
+            view.innerHTML = '';
+
+            // We no longer need separate dotted-circle handling for standard Harakat,
+            // because they are now attached to their letter.
+            // However, standalone marks (like Waqf signs 06D6+) might still need handling if they appear alone.
+            const isStandaloneDiacritic = (char) => {
+                // Only if it's a mark appearing ALONE (length 1) and is a mark type.
+                // Our grouping logic shouldn't leave attached-harakat alone unless they were alone in source.
+                return char.length === 1 && /[\u064B-\u065F\u0670\u06D6-\u06ED]/.test(char);
+            };
+
+            // Layout: Right-to-Left (Row default in RTL)
+            tempCharData.forEach((item, index) => {
+                const s = document.createElement('span');
+                s.className = 'modal-char';
+
+                if (isStandaloneDiacritic(item.char)) {
+                    // It is a standalone mark (probably Waqf or error)
+                    s.textContent = '◌' + item.char;
+                    s.style.color = '#888';
+                } else {
+                    s.textContent = item.char;
+                }
+
+                // Apply the item's stored color
+                if (item.color) s.style.color = item.color;
+
+                s.onclick = (e) => {
+                    e.stopPropagation();
+                    if (activePaintColor !== null) {
+                        applyColor(item, activePaintColor, s);
+                    }
+                };
+                view.appendChild(s);
+            });
+        }
+
+        function applyColor(item, cls, domElement) {
+            let newColor = '#000000';
+
+            if (cls !== 'clear') {
+                const colorMap = {
+                    'c-red-dark': '#ae035f',
+                    'c-red-light': '#df0479',
+                    'c-orange': '#eb7e08',
+                    'c-yellow': '#e8ac03',
+                    'c-green': '#059340',
+                    'c-grey': '#a8a8a6',
+                    'c-blue-dark': '#006b9a',
+                    'c-blue-light': '#00a0e3'
+                };
+                newColor = colorMap[cls] || '#000000';
+            }
+
+            item.color = newColor;
+            domElement.style.color = newColor;
+        }
+
+        function setPaintColor(cls) {
+            activePaintColor = cls;
+
+            const buttons = document.querySelectorAll('.color-circle');
+            buttons.forEach(b => {
+                b.style.border = '2px solid transparent';
+                b.style.transform = 'scale(1)';
+            });
+
+            if (cls) {
+                const activeCircle = Array.from(buttons).find(c => c.getAttribute('onclick').includes("'" + cls + "'"));
+                if (activeCircle) {
+                    activeCircle.style.border = '2px solid #333';
+                    activeCircle.style.transform = 'scale(1.1)';
+                }
+            } else {
+                const clearBtn = Array.from(buttons).find(b => b.innerText === '✕');
+                if (clearBtn) {
+                    clearBtn.style.border = '2px solid #333';
+                    clearBtn.style.transform = 'scale(1.1)';
+                }
+            }
+        }
+
+        function commitEdit() {
+            if (!currentWordElement) return;
+
+            currentWordElement.innerHTML = '';
+
+            // Reconstruct Spans
+            // Optimization: Merge adjacent same-colors
+            let currentSpan = null;
+
+            tempCharData.forEach(item => {
+                if (!currentSpan) {
+                    currentSpan = { text: item.char, color: item.color };
+                } else {
+                    if (item.color === currentSpan.color) {
+                        currentSpan.text += item.char;
+                    } else {
+                        // Flush
+                        appendSpan(currentWordElement, currentSpan);
+                        currentSpan = { text: item.char, color: item.color };
+                    }
+                }
+            });
+            if (currentSpan) appendSpan(currentWordElement, currentSpan);
+
+            closeModal();
+        }
+
+        function appendSpan(parent, data) {
+            const s = document.createElement('span');
+            s.textContent = data.text;
+            if (data.color !== '#000000') s.style.color = data.color;
+            parent.appendChild(s);
+        }
+
+        function exportHTML() {
+            const html = document.getElementById('quran-display').innerHTML;
+            console.log("Modified HTML:", html);
+            alert("HTML exported to Console! (Press F12 to view)");
+        }
+
+        // --- Save & Export Logic ---
+        function downloadJSON() {
+            if (!currentThumnFilename) {
+                alert("No file loaded!");
+                return;
+            }
+
+            // 1. Download Source JSON (Editor State)
+            // Use currentThumnData directly which is kept in sync
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(currentThumnData, null, 2));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", currentThumnFilename);
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        }
+
+        function downloadAndroidJSON() {
+            if (!currentThumnFilename || !currentThumnData) return;
+
+            const colorMap = {
+                "c-red-dark": "#ae035f",
+                "c-red-light": "#df0479",
+                "c-orange": "#eb7e08",
+                "c-yellow": "#e8ac03",
+                "c-green": "#059340",
+                "c-grey": "#a8a8a6",
+                "c-blue-dark": "#006b9a",
+                "c-blue-light": "#00a0e3",
+                "red2": "#ae035f",  // Legacy mapping just in case
+                "red3": "#df0479",
+                "orange": "#eb7e08",
+                "yellow": "#e8ac03",
+                "green": "#059340",
+                "lgray": "#a8a8a6",
+                "tafkim": "#006b9a",
+                "blue": "#00a0e3"
+            };
+
+            const androidData = currentThumnData.map(token => {
+                let hexColor = null;
+                if (token.tajweed) {
+                    if (token.tajweed.startsWith('#')) hexColor = token.tajweed;
+                    else hexColor = colorMap[token.tajweed] || null;
+                }
+
+                return {
+                    char: token.char,
+                    color: hexColor
+                };
+            });
+
+            const androidFilename = currentThumnFilename.replace('.json', '_android.json');
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(androidData, null, 2));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", androidFilename);
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        }
+
+        function saveAndExport() {
+            downloadJSON();
+            setTimeout(() => {
+                downloadAndroidJSON();
+            }, 500);
+        }
+
+        // --- Android JSON Generator & Verifier ---
+        function generateAndroidJSON(returnOnly = false) {
+            const display = document.getElementById('quran-display');
+            if (!display) return;
+
+            let fullText = "";
+            let spans = [];
+
+            function traverse(node) {
+                if (node.nodeType === Node.COMMENT_NODE || node.nodeName === 'SCRIPT') return;
+
+                if (node.nodeType === Node.TEXT_NODE) {
+                    fullText += node.nodeValue;
+                    return;
+                }
+
+                let color = null;
+                if (node.style && node.style.color && node.style.color !== '') {
+                    color = rgbToHex(node.style.color);
+                }
+
+                const startIndex = fullText.length;
+
+                for (let i = 0; i < node.childNodes.length; i++) {
+                    traverse(node.childNodes[i]);
+                }
+
+                const endIndex = fullText.length;
+
+                if (color && endIndex > startIndex) {
+                    // OPTIMIZATION: Skip black
+                    if (color.toLowerCase() !== '#000000') {
+                        spans.push({
+                            "start": startIndex,
+                            "end": endIndex,
+                            "color": color
+                        });
+                    }
+                }
+            }
+
+            // Helper for RGB to Hex
+            function rgbToHex(col) {
+                if (col.startsWith('#')) return col;
+                const rgb = col.match(/\d+/g);
+                if (!rgb) return col;
+                return '#' + ((1 << 24) + (parseInt(rgb[0]) << 16) + (parseInt(rgb[1]) << 8) + parseInt(rgb[2])).toString(16).slice(1);
+            }
+
+            // Start traversal
+            for (let i = 0; i < display.childNodes.length; i++) {
+                traverse(display.childNodes[i]);
+            }
+
+            const output = {
+                "text": fullText,
+                "spans": spans
+            };
+
+            if (returnOnly) return output; // Return data for Verification
+
+            console.log(output);
+
+            // Download
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(output, null, 2));
+            const downloadAnchorNode = document.createElement('a');
+            const fileName = (currentThumnFilename || "quran_page").replace(".html", "") + ".json";
+
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", fileName);
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        }
+
+        // --- Verification Logic ---
+        function verifyAndroidJSON() {
+            const data = generateAndroidJSON(true); // Get data
+            const view = document.getElementById('modal-word-view');
+            const title = document.querySelector('#editor-modal h3');
+            const palette = document.querySelector('.color-palette');
+            const paintStatus = document.getElementById('paint-status');
+            const cancelBtn = document.querySelector('#editor-modal button:not(.primary)');
+            const doneBtn = document.querySelector('#editor-modal button.primary');
+
+            // Hide Editor controls
+            palette.style.display = 'none';
+            paintStatus.style.display = 'none';
+            doneBtn.style.display = 'none'; // Only "Close" needed
+
+            title.textContent = "🔍 JSON Data Verification";
+            cancelBtn.textContent = "Close";
+
+            // Build Table
+            let html = `
+                <div style="max-height: 400px; overflow-y: auto; text-align: left; direction: ltr;">
+                <table style="width:100%; border-collapse: collapse; font-family: monospace; font-size: 14px;">
+                    <thead style="background: #f0f0f0; position: sticky; top: 0;">
+                        <tr>
+                            <th style="padding: 5px; border: 1px solid #ddd;">Idx</th>
+                            <th style="padding: 5px; border: 1px solid #ddd;">Char</th>
+                            <th style="padding: 5px; border: 1px solid #ddd;">Unicode</th>
+                            <th style="padding: 5px; border: 1px solid #ddd;">Color (Hex)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            const chars = Array.from(data.text);
+            chars.forEach((char, index) => {
+                // Find if this index has a span
+                const span = data.spans.find(s => index >= s.start && index < s.end);
+                const color = span ? span.color : '#000000 (Default)';
+
+                html += `
+                    <tr style="background: ${color !== '#000000 (Default)' ? '#e6fffa' : 'transparent'}">
+                        <td style="padding: 5px; border: 1px solid #ddd;">${index}</td>
+                        <td style="padding: 5px; border: 1px solid #ddd; font-family: 'DigitalKhattMadina'; font-size: 20px; text-align: center;">${char}</td>
+                         <td style="padding: 5px; border: 1px solid #ddd;">U+${char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}</td>
+                        <td style="padding: 5px; border: 1px solid #ddd;">
+                            <span style="display:inline-block; width:12px; height:12px; vertical-align:middle; background:${color.split(' ')[0]}; border:1px solid #ccc; margin-right:5px;"></span>
+                            ${color}
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table></div>`;
+
+            view.innerHTML = html;
+            view.style.display = 'block'; // Ensure block
+            view.style.fontSize = '14px'; // Reset size
+
+            // Show Modal with special close handler
+            const modal = document.getElementById('editor-modal');
+            modal.style.display = 'flex';
+
+            // Temporary override of close
+            const oldOnclick = cancelBtn.onclick;
+            cancelBtn.onclick = () => {
+                modal.style.display = 'none';
+                // Reset UI for next time
+                setTimeout(() => {
+                    title.innerHTML = 'Edit Word Colors <small>(Popup)</small>';
+                    palette.style.display = 'flex';
+                    paintStatus.style.display = 'block';
+                    doneBtn.style.display = 'inline-block';
+                    cancelBtn.textContent = 'Cancel';
+                    view.style.display = 'flex'; // Restore flex
+                    view.style.fontSize = '48px'; // Restore size
+                    cancelBtn.onclick = oldOnclick;
+                }, 200);
+            };
+        }
+    </script>
+</body>
+
+</html>
+```

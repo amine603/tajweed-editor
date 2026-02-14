@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Font Comparison: Find the Closest Match</title>
+    <style>
+        @font-face {
+            font-family: 'Target';
+            src: url('./digitalkhatt-madina-quranic.otf');
+        }
+
+        @font-face {
+            font-family: 'Candidate1';
+            src: url('./digitalkhatt.otf');
+        }
+
+        @font-face {
+            font-family: 'Candidate2';
+            src: url('./me-quran.ttf');
+        }
+
+        @font-face {
+            font-family: 'Candidate3';
+            src: url('./almahdi-quranic.ttf');
+        }
+
+        @font-face {
+            font-family: 'Candidate4';
+            src: url('./font1.ttf');
+        }
+
+        body {
+            font-family: sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 20px;
+            overflow-x: auto;
+        }
+
+        .col {
+            flex: 0 0 250px;
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        h3 {
+            margin-top: 0;
+            color: #555;
+            font-size: 14px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            height: 40px;
+        }
+
+        .quran-text {
+            font-size: 28px;
+            line-height: 2.0;
+            text-align: justify;
+        }
+
+        .target {
+            font-family: 'Target';
+            color: #000;
+            border: 2px solid #007bff;
+        }
+
+        .c1 {
+            font-family: 'Candidate1';
+            color: #444;
+        }
+
+        .c2 {
+            font-family: 'Candidate2';
+            color: #444;
+        }
+
+        .c3 {
+            font-family: 'Candidate3';
+            color: #444;
+        }
+
+        .c4 {
+            font-family: 'Candidate4';
+            color: #444;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🔍 Font Matcher</h1>
+    <p>Compare <b>DigitalKhatt Madina (Blue Border)</b> with other fonts in your folder.</p>
+
+    <!-- Test 1: Basmalah -->
+    <div class="row">
+        <div class="col">
+            <h3>Target: DigitalKhatt Madina</h3>
+            <div class="quran-text target">
+                بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ
+            </div>
+        </div>
+        <div class="col">
+            <h3>1. digitalkhatt.otf</h3>
+            <div class="quran-text c1">
+                بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ
+            </div>
+        </div>
+        <div class="col">
+            <h3>2. me-quran.ttf</h3>
+            <div class="quran-text c2">
+                بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ
+            </div>
+        </div>
+        <div class="col">
+            <h3>3. almahdi.ttf</h3>
+            <div class="quran-text c3">
+                بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ
+            </div>
+        </div>
+        <div class="col">
+            <h3>4. font1.ttf</h3>
+            <div class="quran-text c4">
+                بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ
+            </div>
+        </div>
+    </div>
+
+    <!-- Test 2: Common Ligatures -->
+    <div class="row">
+        <div class="col">
+            <h3>Target</h3>
+            <div class="quran-text target">
+                الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ
+            </div>
+        </div>
+        <div class="col">
+            <h3>1. digitalkhatt.otf</h3>
+            <div class="quran-text c1">
+                الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ
+            </div>
+        </div>
+        <div class="col">
+            <h3>2. me-quran</h3>
+            <div class="quran-text c2">
+                الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ
+            </div>
+        </div>
+        <div class="col">
+            <h3>3. almahdi</h3>
+            <div class="quran-text c3">
+                الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ
+            </div>
+        </div>
+        <div class="col">
+            <h3>4. font1</h3>
+            <div class="quran-text c4">
+                الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ
+            </div>
+        </div>
+    </div>
+
+    <!-- Test 3: Ayah Endings -->
+    <div class="row">
+        <div class="col">
+            <h3>Target</h3>
+            <div class="quran-text target">
+                مَالِكِ يَوْمِ الدِّينِ * إِيَّاكَ نَعْبُدُ
+            </div>
+        </div>
+        <div class="col">
+            <h3>1. digitalkhatt.otf</h3>
+            <div class="quran-text c1">
+                مَالِكِ يَوْمِ الدِّينِ * إِيَّاكَ نَعْبُدُ
+            </div>
+        </div>
+        <div class="col">
+            <h3>2. me-quran</h3>
+            <div class="quran-text c2">
+                مَالِكِ يَوْمِ الدِّينِ * إِيَّاكَ نَعْبُدُ
+            </div>
+        </div>
+        <div class="col">
+            <h3>3. almahdi</h3>
+            <div class="quran-text c3">
+                مَالِكِ يَوْمِ الدِّينِ * إِيَّاكَ نَعْبُدُ
+            </div>
+        </div>
+        <div class="col">
+            <h3>4. font1</h3>
+            <div class="quran-text c4">
+                مَالِكِ يَوْمِ الدِّينِ * إِيَّاكَ نَعْبُدُ
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>
