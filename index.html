@@ -712,6 +712,11 @@
 
         // 1. SAVE WORK (HTML + Source JSON)
         async function saveWork() {
+            if (location.hostname.includes('github.io')) {
+                alert("⚠️ Hada l-Editor 'Live' gher bach t-chowf.\nBach 't-Save' l-khidma dyalk, khassk t-khedem l-Editor f PC dyalk (Local).\n\nT9der t-khedem 'Export Android' bach t-telechargi l-JSON.");
+                return;
+            }
+
             if (!currentThumnFilename) {
                 alert("Makin ta fichier mchargé!");
                 return;
